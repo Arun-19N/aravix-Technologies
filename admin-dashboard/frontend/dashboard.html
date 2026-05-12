@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Admin Dashboard — User management, analytics, and activity logging">
+    <title>Dashboard — Admin Panel</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- Page Loader -->
+    <div class="page-loader" id="pageLoader">
+        <div class="loader-spinner"></div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Add User Modal -->
+    <div class="modal-overlay" id="addUserModal">
+        <div class="modal">
+            <div class="modal-title">
+                <span>👤</span> Add New User
+            </div>
+            <form id="addUserForm">
+                <div class="form-group">
+                    <label for="newUserName">Full Name</label>
+                    <input type="text" id="newUserName" placeholder="Enter full name" required>
+                </div>
+                <div class="form-group">
+                    <label for="newUserEmail">Email Address</label>
+                    <input type="email" id="newUserEmail" placeholder="Enter email address" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-modal-cancel" onclick="closeAddUserModal()">Cancel</button>
+                    <button type="submit" class="btn-modal-submit">Add User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard Layout -->
+    <div class="dashboard-layout">
+        <!-- ═══ SIDEBAR ═══ -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="s-logo">🛡️</div>
+                <div>
+                    <div class="s-title">AdminHub</div>
+                    <div class="s-subtitle">Dashboard</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Main Menu</div>
+                <div class="nav-item active" data-tab="overview" onclick="switchTab('overview')">
+                    <span class="nav-icon">📊</span>
+                    <span>Overview</span>
+                </div>
+                <div class="nav-item" data-tab="users" onclick="switchTab('users')">
+                    <span class="nav-icon">👥</span>
+                    <span>Users</span>
+                    <span class="nav-badge" id="pendingBadge">0</span>
+                </div>
+                <div class="nav-item" data-tab="analytics" onclick="switchTab('analytics')">
+                    <span class="nav-icon">📈</span>
+                    <span>Analytics</span>
+                </div>
+                <div class="nav-item" data-tab="applications" onclick="switchTab('applications')">
+                    <span class="nav-icon">📄</span>
+                    <span>Applications</span>
+                </div>
+                <div class="nav-item" data-tab="messages" onclick="switchTab('messages')">
+                    <span class="nav-icon">✉️</span>
+                    <span>Messages</span>
+                </div>
+                <div class="nav-item" data-tab="logs" onclick="switchTab('logs')">
+                    <span class="nav-icon">📝</span>
+                    <span>Activity Log</span>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="admin-info">
+                    <div class="admin-avatar" id="adminAvatar">A</div>
+                    <div>
+                        <div class="admin-name" id="adminUsername">Admin</div>
+                        <div class="admin-role">Super Admin</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ═══ MAIN CONTENT ═══ -->
+        <main class="main-content">
+            <!-- Topbar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-toggle" id="menuToggle" onclick="toggleSidebar()">☰</button>
+                    <div>
+                        <div class="page-title" id="pageTitle">Overview</div>
+                        <div class="page-subtitle" id="pageSubtitle">Dashboard analytics & statistics</div>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <button class="btn-topbar btn-logout" id="btnLogout" onclick="handleLogout()">
+                        <span>🚪</span> Logout
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="content-area">
+
+                <!-- ═══════════ OVERVIEW TAB ═══════════ -->
+                <div class="tab-content active" id="tab-overview">
+                    <!-- Stat Cards -->
+                    <div class="stats-grid">
+                        <div class="stat-card total">
+                            <div class="stat-header">
+                                <div class="stat-icon">👥</div>
+                                <span class="stat-label">Total Users</span>
+                            </div>
+                            <div class="stat-value" id="statTotal">0</div>
+                            <div class="stat-change positive" id="statTotalChange">
+                                <span>↑</span> <span>Loading...</span>
+                            </div>
+                        </div>
+                        <div class="stat-card accepted">
+                            <div class="stat-header">
+                                <div class="stat-icon">✅</div>
+                                <span class="stat-label">Accepted</span>
+                            </div>
+                            <div class="stat-value" id="statAccepted">0</div>
+                            <div class="stat-change positive">
+                                <span>✓</span> <span>Approved users</span>
+                            </div>
+                        </div>
+                        <div class="stat-card rejected">
+                            <div class="stat-header">
+                                <div class="stat-icon">❌</div>
+                                <span class="stat-label">Rejected</span>
+                            </div>
+                            <div class="stat-value" id="statRejected">0</div>
+                            <div class="stat-change negative">
+                                <span>✗</span> <span>Declined users</span>
+                            </div>
+                        </div>
+                        <div class="stat-card pending">
+                            <div class="stat-header">
+                                <div class="stat-icon">⏳</div>
+                                <span class="stat-label">Pending</span>
+                            </div>
+                            <div class="stat-value" id="statPending">0</div>
+                            <div class="stat-change" style="color: var(--color-warning);">
+                                <span>⏱</span> <span>Awaiting review</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-title"><span>📈</span> User Registrations (30 Days)</div>
+                            <div class="chart-container">
+                                <canvas id="registrationsChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title"><span>🍩</span> Status Distribution</div>
+                            <div class="chart-container">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Growth Chart -->
+                    <div class="chart-card">
+                        <div class="chart-title"><span>📊</span> Monthly Growth</div>
+                        <div class="chart-container">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════ USERS TAB ═══════════ -->
+                <div class="tab-content" id="tab-users">
+                    <div class="table-section">
+                        <div class="table-toolbar">
+                            <div class="toolbar-title">User Management</div>
+                            <div class="table-filters">
+                                <div class="filter-search">
+                                    <span class="search-icon">🔍</span>
+                                    <input type="text" id="searchInput" placeholder="Search name or email..." oninput="debounceSearch()">
+                                </div>
+                                <select class="filter-select" id="statusFilter" onchange="loadUsers()">
+                                    <option value="">All Status</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="accepted">Accepted</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                                <input type="date" class="filter-date" id="dateFrom" onchange="loadUsers()" title="From date">
+                                <input type="date" class="filter-date" id="dateTo" onchange="loadUsers()" title="To date">
+                                <button class="btn-export" onclick="exportCSV()">
+                                    <span>📥</span> Export CSV
+                                </button>
+                                <button class="btn-add-user" onclick="openAddUserModal()">
+                                    <span>➕</span> Add User
+                                </button>
+                            </div>
+                        </div>
+
+                        <div style="overflow-x: auto;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Email</th>
+                                        <th>Join Date</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted" style="padding:40px;">Loading users...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="table-pagination">
+                            <div class="pagination-info" id="paginationInfo">Showing 0 of 0 users</div>
+                            <div class="pagination-controls" id="paginationControls"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════ ANALYTICS TAB ═══════════ -->
+                <div class="tab-content" id="tab-analytics">
+                    <!-- Insights Cards -->
+                    <div class="insights-grid">
+                        <div class="insight-card">
+                            <div class="insight-icon" style="background: var(--color-success-bg); color: var(--color-success);">📊</div>
+                            <div class="insight-label">Conversion Rate</div>
+                            <div class="insight-value" id="insightConversion">0%</div>
+                            <div class="insight-desc">Accepted users / Total users</div>
+                        </div>
+                        <div class="insight-card">
+                            <div class="insight-icon" style="background: rgba(99, 102, 241, 0.15); color: var(--accent-primary);">📈</div>
+                            <div class="insight-label">Monthly Growth</div>
+                            <div class="insight-value" id="insightGrowth">0%</div>
+                            <div class="insight-desc">Compared to last month</div>
+                        </div>
+                        <div class="insight-card">
+                            <div class="insight-icon" style="background: var(--color-info-bg); color: var(--color-info);">🚀</div>
+                            <div class="insight-label">Active Users (7d)</div>
+                            <div class="insight-value" id="insightActive">0</div>
+                            <div class="insight-desc">Accepted in last 7 days</div>
+                        </div>
+                    </div>
+
+                    <!-- Analytics Charts -->
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-title"><span>📈</span> Daily Registrations Trend</div>
+                            <div class="chart-container">
+                                <canvas id="analyticsLineChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title"><span>📊</span> Accept vs Reject Ratio</div>
+                            <div class="chart-container">
+                                <canvas id="analyticsRatioChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-title"><span>📊</span> Monthly Registrations</div>
+                        <div class="chart-container">
+                            <canvas id="analyticsBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════ LOGS TAB ═══════════ -->
+                <div class="tab-content" id="tab-logs">
+                    <div class="table-section">
+                        <div class="table-toolbar">
+                            <div class="toolbar-title">Activity Log</div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="log-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:60px;">#</th>
+                                        <th>Action</th>
+                                        <th style="width:200px;">Timestamp</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logsTableBody">
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted" style="padding:40px;">Loading logs...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="table-pagination">
+                            <div class="pagination-info" id="logsPaginationInfo">Showing 0 of 0 logs</div>
+                            <div class="pagination-controls" id="logsPaginationControls"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════ APPLICATIONS TAB ═══════════ -->
+                <div class="tab-content" id="tab-applications">
+                    <div class="table-section">
+                        <div class="table-toolbar">
+                            <div class="toolbar-title">Job Applications</div>
+                            <div class="table-filters">
+                                <select class="filter-select" id="appStatusFilter" onchange="loadApplications()">
+                                    <option value="">All Status</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="overflow-x: auto;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Applicant Name</th>
+                                        <th>Email</th>
+                                        <th>Skills</th>
+                                        <th>Date</th>
+                                        <th>Resume</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="applicationsTableBody">
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted" style="padding:40px;">Loading applications...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="table-pagination">
+                            <div class="pagination-info" id="appPaginationInfo">Showing 0 of 0 applications</div>
+                            <div class="pagination-controls" id="appPaginationControls"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════ MESSAGES TAB ═══════════ -->
+                <div class="tab-content" id="tab-messages">
+                    <div class="table-section">
+                        <div class="table-toolbar">
+                            <div class="toolbar-title">Contact Messages</div>
+                        </div>
+
+                        <div style="overflow-x: auto;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Message</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="messagesTableBody">
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted" style="padding:40px;">Loading messages...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="table-pagination">
+                            <div class="pagination-info" id="msgPaginationInfo">Showing 0 of 0 messages</div>
+                            <div class="pagination-controls" id="msgPaginationControls"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>
